@@ -1,0 +1,745 @@
+<!DOCTYPE html>
+<html lang="ko" class="theme-dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>중계부문 2월 통합분석 대시보드</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+  <script>Chart.defaults.animation = false;</script>
+  <script src="https://cdn.jsdelivr.net/npm/html-to-image@1.11.11/dist/html-to-image.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root { interpolate-size: allow-keywords; }
+
+    html.theme-dark {
+      --bg: #0A0A0A; --surface: #141414; --surface-hover: #1C1C1C;
+      --border: rgba(255,255,255,0.06);
+      --text: #EDEDED; --text-secondary: #888;
+      --accent: #3b82f6; --accent-secondary: #8b5cf6;
+      --positive: #10b981; --negative: #f43f5e; --warning: #f59e0b;
+      --glass-bg: rgba(20,20,20,0.85);
+    }
+    html.theme-light {
+      --bg: #FAFAF9; --surface: #FFFFFF; --surface-hover: #F5F5F4;
+      --border: rgba(0,0,0,0.06);
+      --text: #0f172a; --text-secondary: #64748b;
+      --accent: #2563eb; --accent-secondary: #7c3aed;
+      --positive: #059669; --negative: #e11d48; --warning: #d97706;
+      --glass-bg: rgba(255,255,255,0.85);
+    }
+
+    body {
+      font-family: 'Noto Sans KR', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg); color: var(--text);
+      line-height: 1.6; -webkit-font-smoothing: antialiased;
+      transition: background 0.3s, color 0.3s;
+    }
+    h1,h2,h3,h4 { color: var(--text); letter-spacing: -0.03em; line-height: 1.2; }
+    h1 { font-size: clamp(2rem, 5vw, 3rem); font-weight: 700; }
+    h2 { font-size: clamp(1.5rem, 3vw, 2rem); font-weight: 600; }
+    h3 { font-size: 1.25rem; font-weight: 600; }
+
+    .container { max-width: 1400px; margin: 0 auto; padding: 32px 24px; }
+
+    /* === HERO === */
+    .hero {
+      background: linear-gradient(135deg, rgba(59,130,246,0.08), rgba(139,92,246,0.06));
+      border-bottom: 1px solid var(--border);
+      padding: 48px 24px 40px;
+    }
+    .hero-inner { max-width: 1400px; margin: 0 auto; }
+    .hero-subtitle { color: var(--text-secondary); font-size: 0.875rem; font-weight: 400; margin-bottom: 8px; letter-spacing: 0.06em; text-transform: uppercase; }
+    .hero-title { margin-bottom: 6px; }
+    .hero-desc { color: var(--text-secondary); font-size: 1rem; }
+
+    /* === KPI === */
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-top: 32px; }
+    .kpi-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+      padding: 20px 24px; transition: box-shadow 0.2s;
+    }
+    .kpi-card:hover { box-shadow: 0 4px 16px rgba(0,0,0,0.1); }
+    .kpi-label { font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 4px; font-weight: 500; }
+    .kpi-value { font-size: 1.75rem; font-weight: 700; }
+    .kpi-sub { font-size: 0.75rem; color: var(--text-secondary); margin-top: 4px; }
+    .kpi-value.accent { color: var(--accent); }
+    .kpi-value.positive { color: var(--positive); }
+    .kpi-value.negative { color: var(--negative); }
+    .kpi-value.warning { color: var(--warning); }
+
+    /* === SECTION === */
+    .section { margin-top: 56px; }
+    .section-header { display: flex; align-items: center; gap: 10px; margin-bottom: 24px; }
+    .section-icon {
+      width: 36px; height: 36px; border-radius: 10px; display: flex; align-items: center; justify-content: center;
+      background: rgba(59,130,246,0.1); color: var(--accent); flex-shrink: 0;
+    }
+
+    /* === CARD === */
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 12px; padding: 24px; transition: box-shadow 0.2s;
+    }
+    .card:hover { box-shadow: 0 4px 16px rgba(0,0,0,0.08); }
+
+    /* === GRID === */
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 20px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; }
+
+    /* === TABLE === */
+    .data-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    .data-table th {
+      text-align: left; padding: 10px 12px; font-weight: 600; font-size: 0.75rem;
+      color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.04em;
+      border-bottom: 2px solid var(--border); white-space: nowrap;
+    }
+    .data-table td {
+      padding: 10px 12px; border-bottom: 1px solid var(--border); white-space: nowrap;
+    }
+    .data-table tr:hover td { background: var(--surface-hover); }
+    .data-table .num { text-align: right; font-variant-numeric: tabular-nums; }
+    .badge {
+      display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 0.7rem; font-weight: 600;
+    }
+    .badge-positive { background: rgba(16,185,129,0.12); color: var(--positive); }
+    .badge-negative { background: rgba(244,63,94,0.12); color: var(--negative); }
+    .badge-warning { background: rgba(245,158,11,0.12); color: var(--warning); }
+
+    /* === CHART CONTAINER === */
+    .chart-container {
+      position: relative; border-radius: 12px; background: var(--surface);
+      border: 1px solid var(--border); padding: 20px;
+    }
+
+    /* === ACTION CARDS === */
+    .action-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+      padding: 20px; display: flex; gap: 16px; align-items: flex-start; transition: box-shadow 0.2s;
+    }
+    .action-card:hover { box-shadow: 0 4px 16px rgba(0,0,0,0.08); }
+    .action-num {
+      width: 32px; height: 32px; border-radius: 8px; display: flex; align-items: center;
+      justify-content: center; font-weight: 700; font-size: 0.85rem; flex-shrink: 0;
+    }
+    .action-continue { background: rgba(16,185,129,0.12); color: var(--positive); }
+    .action-caution { background: rgba(245,158,11,0.12); color: var(--warning); }
+    .action-midterm { background: rgba(59,130,246,0.12); color: var(--accent); }
+    .action-title { font-weight: 600; font-size: 0.95rem; margin-bottom: 4px; }
+    .action-desc { font-size: 0.82rem; color: var(--text-secondary); line-height: 1.5; }
+
+    /* === INFO BOX === */
+    .info-box {
+      background: rgba(59,130,246,0.08); border: 1px solid rgba(59,130,246,0.2);
+      border-radius: 8px; padding: 16px; margin-bottom: 24px; font-size: 0.9rem; line-height: 1.6;
+    }
+    .info-box strong { color: var(--accent); }
+
+    /* === ANIMATIONS === */
+    @keyframes fadeInUp { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    .animate { animation: fadeInUp 0.6s ease-out both; }
+    .animate.delay-1 { animation-delay: 0.1s; }
+    .animate.delay-2 { animation-delay: 0.2s; }
+    .animate.delay-3 { animation-delay: 0.3s; }
+    .animate.delay-4 { animation-delay: 0.4s; }
+    .animate.delay-5 { animation-delay: 0.5s; }
+    .animate.delay-6 { animation-delay: 0.6s; }
+    .reveal { opacity: 0; transform: translateY(24px); transition: opacity 0.6s ease, transform 0.6s ease; }
+    .reveal.visible { opacity: 1; transform: translateY(0); }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+      .reveal { opacity: 1; transform: none; }
+    }
+
+    @media print {
+      body { background: white !important; color: black !important; }
+      .viz-menu { display: none; }
+      .reveal { opacity: 1 !important; transform: none !important; }
+      .card, .kpi-card, .action-card { break-inside: avoid; border: 1px solid #ddd; box-shadow: none; }
+      * { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+    }
+    @page { margin: 0.75in; }
+
+    /* === MENU === */
+    .viz-menu { position: fixed; top: 16px; right: 16px; z-index: 9999; }
+    .viz-menu-toggle {
+      width: 44px; height: 44px; border-radius: 12px;
+      background: var(--glass-bg); border: 1px solid var(--border);
+      color: var(--text); cursor: pointer; display: flex;
+      align-items: center; justify-content: center;
+      backdrop-filter: blur(12px); transition: all 0.2s;
+    }
+    .viz-menu-toggle:hover { background: var(--surface-hover); }
+    .viz-menu-dropdown {
+      position: absolute; top: 52px; right: 0; min-width: 200px;
+      background: var(--glass-bg); border: 1px solid var(--border);
+      border-radius: 12px; padding: 8px; backdrop-filter: blur(16px);
+      opacity: 0; visibility: hidden; transform: translateY(-8px); transition: all 0.2s;
+    }
+    .viz-menu-dropdown.open { opacity: 1; visibility: visible; transform: translateY(0); }
+    .viz-menu-dropdown button {
+      width: 100%; padding: 10px 14px; border: none; border-radius: 8px;
+      background: transparent; color: var(--text); font-size: 14px;
+      font-family: inherit; cursor: pointer; text-align: left;
+      display: flex; align-items: center; gap: 10px; transition: background 0.15s;
+    }
+    .viz-menu-dropdown button:hover { background: var(--surface-hover); }
+
+    .footer {
+      margin-top: 64px; padding: 24px; text-align: center;
+      border-top: 1px solid var(--border); color: var(--text-secondary); font-size: 0.75rem;
+    }
+
+    @media (max-width: 768px) {
+      .grid-2, .grid-3 { grid-template-columns: 1fr; }
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+      .container { padding: 20px 16px; }
+      .hero { padding: 32px 16px; }
+    }
+    @media (max-width: 375px) {
+      body { overflow-x: hidden; }
+      .kpi-grid { grid-template-columns: 1fr; }
+      .kpi-value { font-size: 1.5rem; }
+    }
+  </style>
+</head>
+<body>
+  <a href="#main-content" class="skip-link" style="position:absolute;left:-9999px;top:auto;width:1px;height:1px;overflow:hidden;z-index:10000;padding:8px 16px;background:var(--accent);color:white;text-decoration:none;border-radius:4px;" onfocus="this.style.cssText='position:fixed;left:16px;top:16px;z-index:10000;padding:8px 16px;background:var(--accent);color:white;text-decoration:none;border-radius:4px;'" onblur="this.style.cssText='position:absolute;left:-9999px;top:auto;width:1px;height:1px;overflow:hidden;'">Skip to content</a>
+
+  <!-- MENU -->
+  <div class="viz-menu">
+    <button class="viz-menu-toggle" onclick="toggleMenu()" aria-label="Menu">
+      <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+        <line x1="3" y1="5" x2="17" y2="5"/><line x1="3" y1="10" x2="17" y2="10"/><line x1="3" y1="15" x2="17" y2="15"/>
+      </svg>
+    </button>
+    <div class="viz-menu-dropdown" id="vizMenuDropdown">
+      <button onclick="cycleTheme()"><span id="themeIcon"></span><span id="themeLabel">Dark</span></button>
+      <button onclick="downloadImage()"><span>📥</span><span>Download PNG</span></button>
+      <button onclick="window.print()"><span>🖨️</span><span>Print / PDF</span></button>
+    </div>
+  </div>
+
+  <main id="main-content" role="main">
+
+    <!-- HERO -->
+    <section class="hero animate">
+      <div class="hero-inner">
+        <p class="hero-subtitle">㈜한국오지케이 중계부문 · 2026년 2월 결산</p>
+        <h1 class="hero-title">중계부문 통합 분석 대시보드</h1>
+        <p class="hero-desc">수출 거래 분석 · 마진 현황 · 거래처 리스크 통합 리포트</p>
+
+        <div class="kpi-grid" style="margin-top:28px;">
+          <div class="kpi-card animate delay-1">
+            <div class="kpi-label">매출액</div>
+            <div class="kpi-value accent" data-count="231" data-suffix=".2억">0</div>
+            <div class="kpi-sub">2,315,613천원</div>
+          </div>
+          <div class="kpi-card animate delay-2">
+            <div class="kpi-label">매출원가</div>
+            <div class="kpi-value" data-count="200" data-suffix=".1억">0</div>
+            <div class="kpi-sub">2,008,462천원</div>
+          </div>
+          <div class="kpi-card animate delay-3">
+            <div class="kpi-label">매출총이익률</div>
+            <div class="kpi-value positive" data-count="13" data-suffix=".3%">0</div>
+            <div class="kpi-sub">매출총이익 307,151천원</div>
+          </div>
+          <div class="kpi-card animate delay-4">
+            <div class="kpi-label">누계 매출</div>
+            <div class="kpi-value" data-count="732" data-suffix=".2억">0</div>
+            <div class="kpi-sub">1월 50.1억 + 2월 23.2억</div>
+          </div>
+          <div class="kpi-card animate delay-5">
+            <div class="kpi-label">매출원가율</div>
+            <div class="kpi-value warning" data-count="86" data-suffix=".7%">0</div>
+            <div class="kpi-sub">중계 특성상 원가율 높음</div>
+          </div>
+          <div class="kpi-card animate delay-6">
+            <div class="kpi-label">누계 이익</div>
+            <div class="kpi-value" data-count="90" data-suffix="억">0</div>
+            <div class="kpi-sub">누계 이익률 12.3%</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="container">
+
+      <!-- SECTION 1: 중계부문 특성 설명 -->
+      <section class="section" data-reveal>
+        <div class="section-header">
+          <div class="section-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V9z"/><polyline points="13 2 13 9 20 9"/></svg>
+          </div>
+          <h2>중계부문 개요</h2>
+        </div>
+        <div class="info-box">
+          <p><strong>중계부문</strong>은 본사가 해외 바이어와 직접 거래하는 수출 중심 부문으로, 자체 제조·재고 없이 매입 후 직수출하는 <strong>패스스루(pass-through) 모델</strong>입니다.</p>
+          <p style="margin-top:8px;">
+            <strong>원가 구조:</strong> 재료비(매입원가) 100% · 노무비·경비 없음 |
+            <strong>재고:</strong> 보유하지 않음 (입고 즉시 출고)
+          </p>
+        </div>
+      </section>
+
+      <!-- SECTION 2: 매출 구조 분석 -->
+      <section class="section" data-reveal>
+        <div class="section-header">
+          <div class="section-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 019-9 9.75 9.75 0 018.521 5.394M3 12a9 9 0 0016.971 5.794M21 12a9 9 0 01-15.971-5.794"/></svg>
+          </div>
+          <h2>매출 구조 분석</h2>
+        </div>
+
+        <div class="grid-2">
+          <!-- 매출 구성 도넛 -->
+          <div class="card" style="position:relative;min-height:320px;">
+            <h3 style="margin-bottom:16px;font-size:1rem;">2월 매출 구성</h3>
+            <div style="position:relative;height:250px;">
+              <canvas id="revenueChart"></canvas>
+            </div>
+          </div>
+
+          <!-- 원가 구성 도넛 -->
+          <div class="card" style="position:relative;min-height:320px;">
+            <h3 style="margin-bottom:16px;font-size:1rem;">2월 원가 구성</h3>
+            <div style="position:relative;height:250px;">
+              <canvas id="costChart"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- 월별 매출/원가/이익 -->
+        <div class="card" style="margin-top:20px;">
+          <h3 style="margin-bottom:16px;font-size:1rem;">월별 매출·원가·이익 비교</h3>
+          <div style="position:relative;height:280px;">
+            <canvas id="monthlySalesChart"></canvas>
+          </div>
+        </div>
+
+        <!-- 이익률 트렌드 -->
+        <div class="card" style="margin-top:20px;">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>기간</th>
+                <th class="num">매출(M)</th>
+                <th class="num">원가(M)</th>
+                <th class="num">이익(M)</th>
+                <th class="num">이익률</th>
+                <th>추이</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>1월</td>
+                <td class="num">5,006</td>
+                <td class="num">4,414</td>
+                <td class="num">592</td>
+                <td class="num">11.8%</td>
+                <td><span class="badge">기준</span></td>
+              </tr>
+              <tr>
+                <td>2월</td>
+                <td class="num">2,316</td>
+                <td class="num">2,008</td>
+                <td class="num">307</td>
+                <td class="num">13.3%</td>
+                <td><span class="badge badge-positive">▲1.5%p</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- SECTION 3: 제품·상품별 수익성 -->
+      <section class="section" data-reveal>
+        <div class="section-header">
+          <div class="section-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4"/><line x1="3" y1="6" x2="21" y2="6"/></svg>
+          </div>
+          <h2>제품·상품별 수익성 분석</h2>
+        </div>
+
+        <div class="card">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>구분</th>
+                <th>기간</th>
+                <th class="num">매출(M)</th>
+                <th class="num">원가(M)</th>
+                <th class="num">이익(M)</th>
+                <th class="num">이익률</th>
+                <th>평가</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td rowspan="2">제품 직접매출</td>
+                <td>1월</td>
+                <td class="num">4,768</td>
+                <td class="num">4,183</td>
+                <td class="num">585</td>
+                <td class="num">12.3%</td>
+                <td><span class="badge badge-positive">양호</span></td>
+              </tr>
+              <tr>
+                <td>2월</td>
+                <td class="num">2,197</td>
+                <td class="num">1,893</td>
+                <td class="num">304</td>
+                <td class="num">13.8%</td>
+                <td><span class="badge badge-positive">개선</span></td>
+              </tr>
+              <tr>
+                <td rowspan="2">상품 직접매출</td>
+                <td>1월</td>
+                <td class="num">235</td>
+                <td class="num">228</td>
+                <td class="num">7</td>
+                <td class="num">3.0%</td>
+                <td><span class="badge badge-warning">박함</span></td>
+              </tr>
+              <tr>
+                <td>2월</td>
+                <td class="num">117</td>
+                <td class="num">114</td>
+                <td class="num">3</td>
+                <td class="num">2.8%</td>
+                <td><span class="badge badge-negative">악화</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- 제품/상품별 비교 차트 -->
+        <div class="card" style="margin-top:20px;">
+          <h3 style="margin-bottom:16px;font-size:1rem;">제품·상품 이익률 비교</h3>
+          <div style="position:relative;height:280px;">
+            <canvas id="productProfitChart"></canvas>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 4: 거래 리스크 분석 -->
+      <section class="section" data-reveal>
+        <div class="section-header">
+          <div class="section-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 9v2m0 4v2m-6-4h.01M7.5 19h9a2 2 0 002-2V7a2 2 0 00-2-2h-9a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+          </div>
+          <h2>거래 리스크 분석</h2>
+        </div>
+
+        <div class="card">
+          <div style="margin-bottom:20px;">
+            <p style="font-size:0.95rem;color:var(--text-secondary);margin-bottom:12px;">
+              <strong style="color:var(--text);">중계부문 특성상 재고 미보유로 NRV 리스크는 없습니다.</strong> 대신 국제 거래 특성에 따른 다양한 리스크가 존재합니다:
+            </p>
+            <ul style="margin-left:20px;font-size:0.95rem;line-height:1.8;color:var(--text-secondary);">
+              <li><strong style="color:var(--text);">환율 변동 리스크:</strong> 외화 매출 비중이 높으므로 환율 변동에 민감. 특히 약환 시 이익률 악화</li>
+              <li><strong style="color:var(--text);">바이어 신용 리스크:</strong> 특정 거래처 의존도 높을 경우 매출 급감 가능성</li>
+              <li><strong style="color:var(--text);">수출 규제 리스크:</strong> 수출 통제나 관세 변화에 따른 영향</li>
+              <li><strong style="color:var(--text);">상품 마진 압박:</strong> 상품 이익률 2.8%로 매우 박한 편 → 거래 조건 개선 필요</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 5: Action Plan -->
+      <section class="section" data-reveal>
+        <div class="section-header">
+          <div class="section-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V9z"/><polyline points="13 2 13 9 20 9"/></svg>
+          </div>
+          <h2>실행 계획</h2>
+        </div>
+
+        <div class="grid-3">
+          <div class="action-card">
+            <div class="action-num action-continue">지</div>
+            <div>
+              <div class="action-title">[지속] 제품 수출 이익률 유지</div>
+              <div class="action-desc">2월 13.8%로 양호. 환율 유리 시 선물환 활용 검토</div>
+            </div>
+          </div>
+
+          <div class="action-card">
+            <div class="action-num action-caution">⚠</div>
+            <div>
+              <div class="action-title">[주의] 상품 수출 마진 개선</div>
+              <div class="action-desc">2.8%로 매우 박한 마진. 판가 인상 또는 매입가 재협상 필요</div>
+            </div>
+          </div>
+
+          <div class="action-card">
+            <div class="action-num action-midterm">중</div>
+            <div>
+              <div class="action-title">[중기] 거래처 다변화</div>
+              <div class="action-desc">특정 바이어 의존도 점검 및 신규 거래처 발굴 추진</div>
+            </div>
+          </div>
+
+          <div class="action-card">
+            <div class="action-num action-midterm">중</div>
+            <div>
+              <div class="action-title">[중기] 환리스크 관리 체계</div>
+              <div class="action-desc">외화 매출 비중 높으므로 헤징 전략 수립 및 정기 리뷰</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </div>
+
+    <section class="footer">
+      <p>㈜한국오지케이 중계부문 2월 결산 통합 분석 대시보드 · 대시보드 기준일: 2026년 3월 22일</p>
+    </section>
+
+  </main>
+
+  <script>
+    // === THEME TOGGLE ===
+    function cycleTheme() {
+      var html = document.documentElement;
+      var current = html.classList.contains('theme-dark') ? 'dark' : 'light';
+      var next = current === 'dark' ? 'light' : 'dark';
+      html.classList.remove('theme-' + current);
+      html.classList.add('theme-' + next);
+      localStorage.setItem('theme', next);
+      updateThemeLabel(next);
+      if (chartsBuilt) { onThemeChange(); }
+    }
+
+    function updateThemeLabel(theme) {
+      var icon = document.getElementById('themeIcon');
+      var label = document.getElementById('themeLabel');
+      if (theme === 'dark') {
+        icon.textContent = '🌙';
+        label.textContent = 'Dark';
+      } else {
+        icon.textContent = '☀️';
+        label.textContent = 'Light';
+      }
+    }
+
+    function toggleMenu() {
+      var dropdown = document.getElementById('vizMenuDropdown');
+      dropdown.classList.toggle('open');
+    }
+
+    document.addEventListener('click', function(e) {
+      var menu = document.querySelector('.viz-menu');
+      if (!menu.contains(e.target)) {
+        document.getElementById('vizMenuDropdown').classList.remove('open');
+      }
+    });
+
+    // === INIT ===
+    (function initTheme() {
+      var saved = localStorage.getItem('theme') || 'dark';
+      if (saved === 'light') {
+        document.documentElement.classList.remove('theme-dark');
+        document.documentElement.classList.add('theme-light');
+      }
+      updateThemeLabel(saved);
+    })();
+
+    // === COUNTER ANIMATION ===
+    function animateCounters() {
+      document.querySelectorAll('[data-count]').forEach(function(el) {
+        var target = parseFloat(el.getAttribute('data-count'));
+        var suffix = el.getAttribute('data-suffix') || '';
+        var duration = 800;
+        var increment = target / (duration / 16);
+        var current = 0;
+
+        var interval = setInterval(function() {
+          current += increment;
+          if (current >= target) {
+            current = target;
+            clearInterval(interval);
+          }
+          el.textContent = current.toFixed(current >= 10 ? 1 : 0) + suffix;
+        }, 16);
+      });
+    }
+
+    // === REVEAL ON SCROLL ===
+    var revealObserver = new IntersectionObserver(function(entries) {
+      entries.forEach(function(entry) {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('visible');
+        }
+      });
+    }, { threshold: 0.05 });
+
+    document.querySelectorAll('[data-reveal]').forEach(function(el) {
+      revealObserver.observe(el);
+    });
+
+    // === DOWNLOAD IMAGE ===
+    function downloadImage() {
+      document.getElementById('vizMenuDropdown').classList.remove('open');
+      htmlToImage.toPng(document.documentElement, { pixelRatio: 2 }).then(function(dataUrl) {
+        var link = document.createElement('a');
+        link.href = dataUrl;
+        link.download = '중계부문_2월_대시보드.png';
+        link.click();
+      }).catch(function(err) { console.log(err); });
+    }
+
+    // === CHART ===
+    var chartsBuilt = false;
+    var productChartBuilt = false;
+
+    function getColors() {
+      var isDark = document.documentElement.classList.contains('theme-dark');
+      return {
+        text: isDark ? '#EDEDED' : '#0f172a',
+        textSec: isDark ? '#888' : '#64748b',
+        accent: isDark ? '#3b82f6' : '#2563eb',
+        accentSec: isDark ? '#8b5cf6' : '#7c3aed',
+        positive: isDark ? '#10b981' : '#059669',
+        negative: isDark ? '#f43f5e' : '#e11d48',
+        warning: isDark ? '#f59e0b' : '#d97706'
+      };
+    }
+
+    function resetCanvas(id) {
+      var canvas = document.getElementById(id);
+      if (!canvas) return null;
+      var ctx = canvas.getContext('2d');
+      canvas.width = canvas.offsetWidth;
+      canvas.height = canvas.offsetHeight;
+      return ctx;
+    }
+
+    function buildCharts() {
+      if (chartsBuilt || typeof Chart === 'undefined') return;
+      var c = getColors();
+      var isDark = document.documentElement.classList.contains('theme-dark');
+      var gridColor = isDark ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.06)';
+
+      // 1. 매출 구성 도넛
+      var ctx1 = resetCanvas('revenueChart');
+      if (ctx1) {
+        new Chart(ctx1, {
+          type: 'doughnut',
+          data: {
+            labels: ['제품 매출 96.8%', '상품 매출 3.2%'],
+            datasets: [{
+              data: [2241, 74],
+              backgroundColor: [c.accent, c.accent + '77'],
+              borderWidth: 0, borderRadius: 4,
+            }]
+          },
+          options: {
+            responsive: true, maintainAspectRatio: false, cutout: '60%',
+            plugins: {
+              tooltip: { enabled: true, padding: 12, cornerRadius: 8, callbacks: { label: function(ctx) { return ctx.label + ': ' + ctx.raw + 'M'; } } },
+              legend: { position: 'bottom', labels: { color: c.text, font: { family: 'Noto Sans KR', size: 12 }, padding: 14, usePointStyle: true, pointStyleWidth: 10 } }
+            }
+          }
+        });
+      }
+
+      // 2. 원가 구성 도넛
+      var ctx2 = resetCanvas('costChart');
+      if (ctx2) {
+        new Chart(ctx2, {
+          type: 'doughnut',
+          data: {
+            labels: ['제품 원가 97.1%', '상품 원가 2.9%'],
+            datasets: [{
+              data: [1950, 58],
+              backgroundColor: [c.warning, c.warning + '77'],
+              borderWidth: 0, borderRadius: 4,
+            }]
+          },
+          options: {
+            responsive: true, maintainAspectRatio: false, cutout: '60%',
+            plugins: {
+              tooltip: { enabled: true, padding: 12, cornerRadius: 8, callbacks: { label: function(ctx) { return ctx.label + ': ' + ctx.raw + 'M'; } } },
+              legend: { position: 'bottom', labels: { color: c.text, font: { family: 'Noto Sans KR', size: 12 }, padding: 14, usePointStyle: true, pointStyleWidth: 10 } }
+            }
+          }
+        });
+      }
+
+      // 3. 월별 매출/원가/이익
+      var ctx3 = resetCanvas('monthlySalesChart');
+      if (ctx3) {
+        new Chart(ctx3, {
+          type: 'bar',
+          data: {
+            labels: ['1월', '2월'],
+            datasets: [
+              { label: '매출', data: [5006, 2316], backgroundColor: c.accent + 'cc', borderRadius: 4 },
+              { label: '원가', data: [4414, 2008], backgroundColor: c.warning + 'cc', borderRadius: 4 },
+              { label: '이익', data: [592, 307], backgroundColor: c.positive + 'cc', borderRadius: 4 }
+            ]
+          },
+          options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: {
+              tooltip: { enabled: true, padding: 12, cornerRadius: 8, callbacks: { label: function(ctx) { return ctx.dataset.label + ': ' + ctx.raw + 'M'; } } },
+              legend: { position: 'top', labels: { color: c.text, font: { family: 'Noto Sans KR', size: 12 }, padding: 14, usePointStyle: true } }
+            },
+            scales: {
+              x: { ticks: { color: c.textSec, font: { family: 'Noto Sans KR', size: 11 } }, grid: { display: false } },
+              y: { ticks: { color: c.textSec, callback: function(v) { return v + 'M'; } }, grid: { color: gridColor } }
+            },
+            layout: { padding: 10 }
+          }
+        });
+      }
+
+      // 4. 제품·상품 이익률 비교
+      var ctx4 = resetCanvas('productProfitChart');
+      if (ctx4) {
+        new Chart(ctx4, {
+          type: 'bar',
+          data: {
+            labels: ['제품 1월', '제품 2월', '상품 1월', '상품 2월'],
+            datasets: [{
+              data: [12.3, 13.8, 3.0, 2.8],
+              backgroundColor: [c.positive + '99', c.positive + 'cc', c.warning + '99', c.negative + 'aa'],
+              borderRadius: 4,
+            }]
+          },
+          options: {
+            responsive: true, maintainAspectRatio: false, indexAxis: 'y',
+            plugins: {
+              tooltip: { enabled: true, padding: 12, cornerRadius: 8, callbacks: { label: function(ctx) { return ctx.raw + '%'; } } },
+              legend: { display: false }
+            },
+            scales: {
+              x: { ticks: { color: c.textSec, callback: function(v) { return v + '%'; } }, grid: { color: gridColor } },
+              y: { ticks: { color: c.textSec, font: { family: 'Noto Sans KR', size: 11 } }, grid: { display: false } }
+            },
+            layout: { padding: { right: 10 } }
+          }
+        });
+      }
+
+      chartsBuilt = true;
+    }
+
+    function onThemeChange() {
+      chartsBuilt = false;
+      buildCharts();
+    }
+
+    window.addEventListener('DOMContentLoaded', function() {
+      animateCounters();
+      buildCharts();
+    });
+  </script>
+</body>
+</html>
